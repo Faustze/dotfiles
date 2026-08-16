@@ -136,6 +136,28 @@ customized here to match nvim/tmux (catppuccin mocha).
   machine-local `PATH` exports (LM Studio, kimi, nvm) that shouldn't be
   vendored here. One consequence worth knowing: `.bash_aliases` is read
   *after* the stock `ll`/`la`/`l` definitions, so the shared ones win in bash.
+- **PATH is built at the *top* of `.zshrc`, conditionally, and machine-only
+  bits live in `~/.zshrc.local`.** Three things forced this. First, order:
+  `starship` lives in `~/.local/bin`, so initializing the prompt before that
+  directory is on PATH means `command not found: starship` and a default zsh
+  prompt. On the desktop it survived by accident — a graphical login sources
+  `~/.profile`, which adds `~/.local/bin` before the terminal ever starts —
+  but nothing does that under WSL: `zsh` never reads `~/.profile`, and
+  Ubuntu's `/etc/zsh/zprofile` is comment-only, so it doesn't pull in
+  `/etc/profile` either. Second, portability: every directory is added only
+  if it exists and `DOTNET_ROOT` is probed (`/var/snap/...` on the desktop,
+  `/usr/local/share/dotnet` under WSL), because a hardcoded snap path on a
+  machine with no snap sets `DOTNET_ROOT` to a directory that isn't there —
+  breaking the exact Mason .NET tools it was written to fix. Third,
+  duplication: `typeset -U path` keeps entries unique, otherwise every
+  nested zsh (tmux, nvim's `:terminal`) prepends the whole block again.
+  Anything that exists on one machine only (vendor CLIs, conda) goes in
+  `~/.zshrc.local`, sourced last and deliberately not stowed.
+- **`~/.cache/zsh` is created by `.zshrc` itself, not just `install.sh`.**
+  `compinit -d` into a missing directory fails *silently* — return code 0,
+  no message, no dump file — and the completion cache is then rebuilt from
+  scratch on every single shell start. `install.sh` also creates it, but the
+  rc file can't rely on that having been run.
 - **`Alt+\`` cycles rather than navigating, and needs a GNOME setting cleared
   first.** It's one key standing in for what `<C-hjkl>` does with four, so it
   can't carry a direction — it cycles, and what it cycles through depends on

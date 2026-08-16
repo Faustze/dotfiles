@@ -1,0 +1,8 @@
+# ~/.config/yazi/yazi.toml
+#
+# show_hidden: yazi hides dotfiles by default; this repo lives and dies on
+# .files (.env, .gitignore, .github), so hidden entries are on by default.
+# `.` still toggles them at runtime.
+# The section is `mgr` (not `manager`) for yazi >= 0.4; older aliases are gone.
+[mgr]
+show_hidden = true

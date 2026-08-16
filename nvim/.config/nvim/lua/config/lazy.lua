@@ -64,6 +64,11 @@ require("lazy").setup({
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
   install = { colorscheme = { "catppuccin", "habamax" } },
+  -- Nothing in this config needs a luarocks package, but lazy still probes
+  -- for its bundled hererocks install and reports the absence as an error in
+  -- :checkhealth. Switching rocks off makes that check skip rather than fail
+  -- over a dependency nothing here uses.
+  rocks = { enabled = false },
   checker = {
     enabled = true, -- check for plugin updates periodically
     notify = false, -- notify on update

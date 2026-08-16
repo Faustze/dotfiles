@@ -3,7 +3,7 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PACKAGES=(ghostty shell zsh bash starship nvim tmux lazygit)
+PACKAGES=(ghostty shell zsh bash starship nvim tmux lazygit yazi)
 
 if ! command -v stow >/dev/null 2>&1; then
   echo "GNU Stow not found. Install it, e.g.:"
@@ -25,6 +25,9 @@ ZSH_PLUGIN_DIR="$HOME/.zsh/plugins"
 mkdir -p "$ZSH_PLUGIN_DIR"
 clone_or_update https://github.com/zsh-users/zsh-autosuggestions "$ZSH_PLUGIN_DIR/zsh-autosuggestions"
 clone_or_update https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_PLUGIN_DIR/zsh-syntax-highlighting"
+
+echo "==> Creating zsh cache dir (compinit writes its dump there)"
+mkdir -p "$HOME/.cache/zsh"
 
 echo "==> Cloning tmux plugins"
 TMUX_PLUGIN_DIR="$HOME/.tmux/plugins"

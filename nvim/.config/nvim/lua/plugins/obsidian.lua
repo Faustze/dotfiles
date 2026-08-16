@@ -18,6 +18,9 @@ return {
         nvim_cmp = false,
         blink = true,
       },
+      follow_url_func = function(url)
+        vim.fn.jobstart({ "explorer.exe", url }, { detach = true })
+      end,
     },
   },
 }

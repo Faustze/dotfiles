@@ -1,5 +1,44 @@
 # ~/.zshrc
 
+# --- PATH ----------------------------------------------------------------
+# Собирается первым делом: starship и остальное из ~/.local/bin должны быть
+# в PATH уже к моменту `starship init` ниже. На десктопе это спасал
+# ~/.profile (его читает графический логин), в WSL его не читает никто —
+# /etc/zsh/zprofile пуст, а zsh ~/.profile не смотрит вообще.
+#
+# typeset -U держит записи уникальными: без него вложенный zsh (tmux,
+# :terminal в nvim) дублирует весь блок на каждом уровне.
+typeset -U path PATH
+
+# .NET: snap-установка на десктопе, обычная в WSL. DOTNET_ROOT нужен
+# сторонним .NET-тулам из Mason (csharpier, netcoredbg) — без него они не
+# находят рантайм.
+for _root in /var/snap/dotnet/common/dotnet /usr/local/share/dotnet "$HOME/.dotnet"; do
+  if [ -x "$_root/dotnet" ]; then
+    export DOTNET_ROOT="$_root"
+    break
+  fi
+done
+unset _root
+
+# Репозиторий один на все машины, поэтому каждый каталог добавляется только
+# если он существует: go стоит в ~/.local/go на десктопе и системный в WSL,
+# kimi-code и dotnet tools есть не везде. Порядок в списке = приоритет.
+_extra_path=()
+for _dir in \
+  "$HOME/.local/bin" \
+  "$HOME/.local/go/bin" \
+  "$HOME/go/bin" \
+  "$HOME/.kimi-code/bin" \
+  "$HOME/.dotnet/tools" \
+  "$DOTNET_ROOT"
+do
+  [ -n "$_dir" ] && [ -d "$_dir" ] && _extra_path+=("$_dir")
+done
+path=($_extra_path $path)
+unset _dir _extra_path
+export PATH
+
 # --- History -----------------------------------------------------------
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
@@ -20,8 +59,13 @@ setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP
 
 # --- Completion ----------------------------------------------------------
+# Каталог создаётся здесь, а не только в install.sh: без него compinit молча
+# (rc=0, без единого сообщения) не пишет дамп и пересобирает весь кэш
+# completion на каждом старте шелла.
+ZSH_CACHE_DIR="$HOME/.cache/zsh"
+[ -d "$ZSH_CACHE_DIR" ] || mkdir -p "$ZSH_CACHE_DIR"
 autoload -Uz compinit
-compinit -d "$HOME/.cache/zsh/zcompdump-$ZSH_VERSION"
+compinit -d "$ZSH_CACHE_DIR/zcompdump-$ZSH_VERSION"
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
@@ -65,21 +109,15 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 # --- Prompt --------------------------------------------------------------
-eval "$(starship init zsh)"
-export PATH="$HOME/.local/bin:$PATH"
+# PATH собран в самом начале файла, так что starship из ~/.local/bin уже
+# виден. Проверка — на случай машины, где его ещё не поставили.
+command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
-# kimi-code
-export PATH="/home/faust/.kimi-code/bin:$PATH"
-
-# --- .NET ----------------------------------------------------------------
-# dotnet стоит через snap — без DOTNET_ROOT сторонние .NET-тулы
-# (csharpier, netcoredbg и прочие из Mason) не находят рантайм
-export DOTNET_ROOT="/var/snap/dotnet/common/dotnet"
-export PATH="$DOTNET_ROOT:$HOME/.dotnet/tools:$PATH"
-
-# --- Go ------------------------------------------------------------------
-# тулчейн из ~/.local/go (не системный apt-пакет) + бинарники go install
-export PATH="$HOME/.local/go/bin:$HOME/go/bin:$PATH"
+# --- Machine-local -------------------------------------------------------
+# Всё, что живёт ровно на одной машине (conda, вендорские CLI, чужие PATH),
+# идёт сюда, а не в репозиторий. Файл не версионируется и отсутствует на
+# новой машине — это нормально.
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
 
 # opencode
 export PATH=/home/faust/.opencode/bin:$PATH
