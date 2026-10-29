@@ -84,3 +84,42 @@ export PATH="$HOME/.local/go/bin:$HOME/go/bin:$PATH"
 # opencode
 export PATH=/home/faust/.opencode/bin:$PATH
 export PATH="/opt/freerdp-nightly/bin:$PATH"
+# --- Proxy ---------------------------------------------------------------
+# Локальный mixed-прокси xray из v2rayN (HTTP + SOCKS5 на одном порту).
+# TUN/VPN не нужен: приложения ходят сюда явно, остальной трафик — напрямую.
+export PROXY_ADDR="127.0.0.1:10808"
+export http_proxy="http://$PROXY_ADDR"
+export https_proxy="http://$PROXY_ADDR"
+export all_proxy="http://$PROXY_ADDR"
+export HTTP_PROXY="$http_proxy"
+export HTTPS_PROXY="$https_proxy"
+export ALL_PROXY="$all_proxy"
+export no_proxy="localhost,127.0.0.1,::1,*.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+export NO_PROXY="$no_proxy"
+
+proxyon() {
+  export PROXY_ADDR="127.0.0.1:10808"
+  export http_proxy="http://$PROXY_ADDR"
+  export https_proxy="http://$PROXY_ADDR"
+  export all_proxy="http://$PROXY_ADDR"
+  export HTTP_PROXY="$http_proxy"
+  export HTTPS_PROXY="$https_proxy"
+  export ALL_PROXY="$all_proxy"
+  export no_proxy="localhost,127.0.0.1,::1,*.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+  export NO_PROXY="$no_proxy"
+  echo "proxy env -> $PROXY_ADDR"
+}
+
+proxyoff() {
+  unset PROXY_ADDR http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY no_proxy NO_PROXY
+  echo "proxy env off"
+}
+
+proxystatus() {
+  local addr="${PROXY_ADDR:-127.0.0.1:10808}"
+  printf 'env:    %s\n' "${http_proxy:-off}"
+  printf 'gnome:  %s\n' "$(gsettings get org.gnome.system.proxy mode 2>/dev/null || echo n/a)"
+  printf 'xray:   %s\n' "$(ss -tln 2>/dev/null | grep -q '127\.0\.0\.1:10808' && echo up || echo down)"
+  printf 'public: %s\n' "$(curl -s -m 8 -x "http://$addr" https://api.ipify.org 2>/dev/null || echo fail)"
+}
+
